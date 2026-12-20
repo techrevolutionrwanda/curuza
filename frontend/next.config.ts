@@ -1,28 +1,34 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
+
+const workspaceRoot = fs.existsSync(path.resolve(process.cwd(), "..", "node_modules"))
+  ? path.resolve(process.cwd(), "..")
+  : process.cwd();
 
 /**
  * Absolute URL of the Express backend. Server-side fetches and the `/api`
  * rewrite use it. `NEXT_PUBLIC_API_URL` is kept as a fallback so existing
  * deployments keep working.
  */
-const backendUrl = (
+const externalBackendUrl = (
   process.env.API_URL ||
   process.env.NEXT_PUBLIC_API_URL ||
-  "http://localhost:4000"
+  ""
 ).replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   /* config options here */
   async rewrites() {
-    // Proxy API traffic through the frontend origin so the session cookie is
-    // first-party (localhost in dev, the Vercel domain in production). Without
-    // this the cookie is stored for *.onrender.com and the Next.js route gate
-    // on the frontend origin can never read it.
+    // Only proxy /api to an external Express backend when one is configured.
+    // Otherwise Next.js serves the built-in in-memory /api route handlers.
+    if (!externalBackendUrl) return [];
     return [
       {
         source: "/api/:path*",
-        destination: `${backendUrl}/api/:path*`,
+        destination: `${externalBackendUrl}/api/:path*`,
       },
     ];
   },
@@ -55,7 +61,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
-    root: process.cwd(),
+    root: workspaceRoot,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
