@@ -12,3 +12,7 @@ build/
 
 # Logs
 *.log
+
+# Next.js
+.next/
+out/
