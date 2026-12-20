@@ -16,7 +16,7 @@
   "keywords": [],
   "dependencies": {
     "@types/connect-mongo": "^3.1.2",
-    "bcryptjs": "^2.4.3",
+    "bcrypt": "^6.0.0",
     "connect-mongo": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
@@ -27,7 +27,7 @@
     "nodemailer": "^10.2.1"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
+    "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
     "@types/express-session": "^1.19.0",

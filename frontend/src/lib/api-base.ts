@@ -1,9 +1,10 @@
+const DEFAULT_BACKEND_URL = "http://localhost:4000";
+
 function backendBaseUrl(): string {
-  const port = process.env.PORT || "3000";
   return (
     process.env.API_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
-    `http://127.0.0.1:${port}`
+    DEFAULT_BACKEND_URL
   ).replace(/\/$/, "");
 }
 

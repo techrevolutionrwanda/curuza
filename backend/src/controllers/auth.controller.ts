@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import type { Request, Response } from "express";
 import User from "../models/user.model.js";
 import Shop from "../models/shop.model.js";

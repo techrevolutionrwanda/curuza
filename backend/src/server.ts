@@ -94,7 +94,7 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Session store backed by MongoDB when MONGO_URI is configured, else in-memory.
+// Session store backed by MongoDB (TTL index expires sessions automatically).
 app.use(
   session({
     name: SESSION_COOKIE_NAME,
@@ -102,14 +102,10 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: getSessionCookieOptions(),
-    ...(mongoUri
-      ? {
-          store: new MongoStore({
-            mongoUrl: mongoUri,
-            ttl: 7 * 24 * 60 * 60, // 7 days
-          }),
-        }
-      : {}),
+    store: new MongoStore({
+      mongoUrl: mongoUri,
+      ttl: 7 * 24 * 60 * 60, // 7 days
+    }),
   }),
 );
 
@@ -121,43 +117,15 @@ app.use("/api/sales", salesRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/sms", smsRoutes);
 
-app.use(
-  (
-    err: Error,
-    req: express.Request,
-    res: express.Response,
-    next: express.NextFunction,
-  ) => {
-    if (
-      err.name === "MongooseError" ||
-      err.name === "MongoNetworkError" ||
-      err.message.includes("buffering timed out")
-    ) {
-      console.warn("[AI Studio] Database offline — returning mock empty response");
-      if (req.method === "GET") {
-        return res.json(req.path.endsWith("s") || req.path.endsWith("s/") ? [] : {});
-      }
-      return res
-        .status(503)
-        .json({ error: "Service temporarily unavailable (database offline)" });
-    }
-    next(err);
-  },
-);
-
 async function startServer() {
   await connectDB();
-  app.listen(Number(PORT), "0.0.0.0", () => {
+  app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
   });
 
   // Small deployments run the reminder loop in-process. Set
   // SMS_WORKER_INLINE=false when a dedicated worker process is used instead.
-  if (
-    process.env.SMS_WORKER_INLINE !== "false" &&
-    process.env.NODE_ENV !== "test" &&
-    mongoose.connection.readyState === 1
-  ) {
+  if (process.env.SMS_WORKER_INLINE !== "false" && process.env.NODE_ENV !== "test") {
     startSmsWorker();
   }
 }
