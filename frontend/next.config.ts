@@ -22,15 +22,19 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   /* config options here */
   async rewrites() {
-    // Only proxy /api to an external Express backend when one is configured.
-    // Otherwise Next.js serves the built-in in-memory /api route handlers.
+    // When a real backend is configured, send API traffic there (MongoDB-backed
+    // auth/data). Keep /api/ai/* local because document scan runs on the Next.js
+    // server and needs GEMINI_API_KEY. beforeFiles ensures these rewrites win
+    // over the local mock /api route files used for standalone/offline mode.
     if (!externalBackendUrl) return [];
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${externalBackendUrl}/api/:path*`,
-      },
-    ];
+    return {
+      beforeFiles: [
+        {
+          source: "/api/:path((?!ai(?:/|$)).*)",
+          destination: `${externalBackendUrl}/api/:path*`,
+        },
+      ],
+    };
   },
   redirects: async () => [
     // The login page now lives at the root URL.
